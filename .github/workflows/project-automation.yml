@@ -1,0 +1,93 @@
+# .github/workflows/project-automation.yml
+name: Project Automation
+
+on:
+  issues:
+    types: [opened, labeled]
+  pull_request:
+    types: [opened, labeled, review_requested]
+
+jobs:
+  add-to-project:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/add-to-project@v0.4.0
+        with:
+          project-url: https://github.com/orgs/itogo-org/projects/1
+          github-token: ${{ secrets.PROJECT_TOKEN }}
+```
+
+### Milestones
+
+#### Structure
+```
+📅 v1.0.0 - MVP (Date: 2026-03-01)
+   - Auth système
+   - CRUD cours
+   - Interface admin
+
+📅 v1.1.0 - Enrichissement (Date: 2026-04-15)
+   - Système notifications
+   - Tableau de bord
+   - Rapports
+
+📅 v1.2.0 - Mobile (Date: 2026-06-01)
+   - App mobile
+   - Synchronisation offline
+```
+
+### Labels pour Issues
+
+#### Par Type
+```
+🐛 bug               - Quelque chose ne fonctionne pas
+✨ feature           - Nouvelle fonctionnalité
+🔧 enhancement       - Amélioration existante
+📝 documentation     - Documentation
+❓ question          - Question
+💡 idea              - Idée/proposition
+```
+
+#### Par Priorité
+```
+🔴 priority: critical  - URGENT - À traiter immédiatement
+🟠 priority: high      - Important
+🟡 priority: medium    - Normal
+🟢 priority: low       - Peut attendre
+```
+
+#### Par Statut
+```
+🆕 status: needs-triage    - Besoin d'évaluation
+✅ status: ready           - Prêt pour développement
+🔨 status: in-progress     - En cours
+🚫 status: blocked         - Bloqué
+👀 status: needs-review    - En attente review
+```
+
+#### Par Composant
+```
+🔙 backend          - Backend Spring Boot
+🎨 frontend         - Frontend React/Vue
+🗄️ database         - Base de données
+🔐 security         - Sécurité
+⚙️ devops           - DevOps/Infrastructure
+📊 api              - API GraphQL
+```
+
+#### Par Effort
+```
+effort: XS  - < 1 heure
+effort: S   - 1-4 heures
+effort: M   - 1-2 jours
+effort: L   - 3-5 jours
+effort: XL  - > 1 semaine
+```
+
+#### Spéciaux
+```
+🎯 good first issue     - Bon pour débutants
+🙏 help wanted          - Aide externe bienvenue
+🚀 breaking change      - Breaking change
+♻️ duplicate            - Doublon
+🚫 wontfix              - Ne sera pas corrigé

@@ -1,0 +1,122 @@
+name: Deploy to Staging
+
+on:
+  push:
+    branches: [ develop ]
+  workflow_dispatch:
+
+jobs:
+  deploy-backend:
+    name: Deploy Backend to Staging
+    runs-on: ubuntu-latest
+    environment: staging
+
+    steps:
+    - name: 📥 Checkout Code
+      uses: actions/checkout@v4
+
+    - name: ☕ Setup Java
+      uses: actions/setup-java@v4
+      with:
+        distribution: 'temurin'
+        java-version: '17'
+        cache: 'maven'
+
+    - name: 🏗️ Build Application
+      working-directory: ./backend
+      run: mvn package -DskipTests -B
+
+    - name: 🐳 Login to Container Registry
+      uses: docker/login-action@v3
+      with:
+        registry: ${{ secrets.REGISTRY_URL }}
+        username: ${{ secrets.REGISTRY_USERNAME }}
+        password: ${{ secrets.REGISTRY_PASSWORD }}
+
+    - name: 🏗️ Build and Push Docker Image
+      working-directory: ./backend
+      run: |
+        docker build -t ${{ secrets.REGISTRY_URL }}/itogo-cdp-backend:staging .
+        docker push ${{ secrets.REGISTRY_URL }}/itogo-cdp-backend:staging
+
+    - name: 🚀 Deploy to Staging Server
+      uses: appleboy/ssh-action@v1.0.0
+      with:
+        host: ${{ secrets.STAGING_HOST }}
+        username: ${{ secrets.STAGING_USER }}
+        key: ${{ secrets.STAGING_SSH_KEY }}
+        script: |
+          cd /opt/itogo-cdp
+          docker-compose pull backend
+          docker-compose up -d backend
+          docker-compose exec backend java -jar app.jar --spring.profiles.active=staging
+
+  deploy-frontend:
+    name: Deploy Frontend to Staging
+    runs-on: ubuntu-latest
+    environment: staging
+
+    steps:
+    - name: 📥 Checkout Code
+      uses: actions/checkout@v4
+
+    - name: 🟢 Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20.x'
+        cache: 'npm'
+        cache-dependency-path: frontend/package-lock.json
+
+    - name: 📦 Install Dependencies
+      working-directory: ./frontend
+      run: npm ci
+
+    - name: 🏗️ Build for Staging
+      working-directory: ./frontend
+      run: npm run build
+      env:
+        VITE_API_URL: ${{ secrets.STAGING_API_URL }}
+        VITE_ENV: staging
+
+    - name: 🐳 Login to Container Registry
+      uses: docker/login-action@v3
+      with:
+        registry: ${{ secrets.REGISTRY_URL }}
+        username: ${{ secrets.REGISTRY_USERNAME }}
+        password: ${{ secrets.REGISTRY_PASSWORD }}
+
+    - name: 🏗️ Build and Push Docker Image
+      working-directory: ./frontend
+      run: |
+        docker build -t ${{ secrets.REGISTRY_URL }}/itogo-cdp-frontend:staging .
+        docker push ${{ secrets.REGISTRY_URL }}/itogo-cdp-frontend:staging
+
+    - name: 🚀 Deploy to Staging Server
+      uses: appleboy/ssh-action@v1.0.0
+      with:
+        host: ${{ secrets.STAGING_HOST }}
+        username: ${{ secrets.STAGING_USER }}
+        key: ${{ secrets.STAGING_SSH_KEY }}
+        script: |
+          cd /opt/itogo-cdp
+          docker-compose pull frontend
+          docker-compose up -d frontend
+
+  notify:
+    name: Send Deployment Notification
+    runs-on: ubuntu-latest
+    needs: [deploy-backend, deploy-frontend]
+    if: always()
+
+    steps:
+    - name: 📢 Notify on Slack
+      uses: 8398a7/action-slack@v3
+      with:
+        status: ${{ job.status }}
+        text: |
+          Déploiement Staging ITogo CDP
+          Backend: ${{ needs.deploy-backend.result }}
+          Frontend: ${{ needs.deploy-frontend.result }}
+          URL: https://staging.itogo-cdp.com
+        webhook_url: ${{ secrets.SLACK_WEBHOOK }}
+      if: always()

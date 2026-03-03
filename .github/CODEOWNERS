@@ -1,0 +1,27 @@
+# Code Owners - iTogo CDP
+# Documentation: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+# .github/CODEOWNERS
+# Assigne automatiquement des reviewers
+
+# Backend
+/backend/**                    @backend-team @tech-lead
+
+# Frontend
+/frontend/**                   @frontend-team @tech-lead
+
+# Documentation
+/docs/**                       @doc-team
+*.md                           @doc-team
+
+# Configuration critique
+/.github/**                    @devops-team @tech-lead
+/docker/**                     @devops-team
+docker-compose.yml             @devops-team
+
+# Sécurité
+/backend/**/security/**        @security-team @tech-lead
+**/SecurityConfig.java         @security-team
+
+# GraphQL
+**/*.graphql                   @backend-team @frontend-team

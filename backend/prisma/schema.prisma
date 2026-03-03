@@ -1,0 +1,434 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ==================== ENUMS ====================
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  TEACHER
+  STUDENT
+  PARENT
+  STAFF
+  MINISTRY
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum EnrollmentStatus {
+  PENDING
+  ACTIVE
+  COMPLETED
+  WITHDRAWN
+  SUSPENDED
+  EXPELLED
+}
+
+enum GradeType {
+  HOMEWORK
+  QUIZ
+  MIDTERM_EXAM
+  FINAL_EXAM
+  PROJECT
+  PRACTICAL
+  PRESENTATION
+  PARTICIPATION
+}
+
+enum Semester {
+  FIRST_SEMESTER
+  SECOND_SEMESTER
+}
+
+// ==================== MODELS ====================
+
+model User {
+  id                       String    @id @default(cuid())
+  username                 String    @unique
+  email                    String    @unique
+  password                 String
+  firstName                String
+  lastName                 String
+  middleName               String?
+  gender                   Gender?
+  dateOfBirth              DateTime?
+  phoneNumber              String?
+  alternativePhone         String?
+  address                  String?
+  city                     String?
+  region                   String?
+  country                  String?   @default("Togo")
+  postalCode               String?
+  profilePictureUrl        String?
+  nationalIdNumber         String?   @unique
+  roles                    Role[]
+  isActive                 Boolean   @default(true)
+  isEmailVerified          Boolean   @default(false)
+  isPhoneVerified          Boolean   @default(false)
+  emailVerificationToken   String?
+  emailVerificationExpiry  DateTime?
+  passwordResetToken       String?
+  passwordResetExpiry      DateTime?
+  lastLogin                DateTime?
+  loginAttempts            Int       @default(0)
+  lockedUntil              DateTime?
+  preferredLanguage        String    @default("fr")
+  timezone                 String    @default("Africa/Lome")
+  notes                    String?   @db.Text
+
+  // Relations
+  student                  Student?
+  teacher                  Teacher?
+  notifications            Notification[]
+  documents                Document[]
+  sessions                 UserSession[]
+
+  // Audit
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+  isDeleted                Boolean   @default(false)
+  deletedAt                DateTime?
+
+  @@index([email])
+  @@index([username])
+  @@map("users")
+}
+
+model Student {
+  id                       String    @id @default(cuid())
+  userId                   String    @unique
+  user                     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  establishmentId          String?
+  establishment            Establishment? @relation(fields: [establishmentId], references: [id])
+  matricule                String    @unique
+  enrollmentDate           DateTime  @default(now())
+  expectedGraduationDate   DateTime?
+  currentLevel             String?
+  currentYear              String?
+  major                    String?
+  minor                    String?
+  gpa                      Float     @default(0.0)
+  totalCredits             Int       @default(0)
+  isScholarship            Boolean   @default(false)
+  scholarshipType          String?
+  emergencyContactName     String?
+  emergencyContactPhone    String?
+  emergencyContactRelation String?
+  bloodGroup               String?
+  allergies                String?   @db.Text
+  medicalConditions        String?   @db.Text
+  previousSchool           String?
+  isActive                 Boolean   @default(true)
+  notes                    String?   @db.Text
+
+  // Relations
+  enrollments              Enrollment[]
+  grades                   Grade[]
+
+  // Audit
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+  isDeleted                Boolean   @default(false)
+  deletedAt                DateTime?
+
+  @@index([matricule])
+  @@index([establishmentId])
+  @@map("students")
+}
+
+model Teacher {
+  id                       String    @id @default(cuid())
+  userId                   String    @unique
+  user                     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  establishmentId          String?
+  establishment            Establishment? @relation(fields: [establishmentId], references: [id])
+  employeeId               String    @unique
+  hireDate                 DateTime  @default(now())
+  department               String?
+  specialization           String?
+  qualification            String?
+  degree                   String?
+  university               String?
+  graduationYear           Int?
+  experienceYears          Int?
+  employmentType           String?
+  salary                   Float?
+  officeNumber             String?
+  officeHours              String?
+  researchInterests        String?   @db.Text
+  publications             String?   @db.Text
+  certifications           String?   @db.Text
+  awards                   String?   @db.Text
+  cvUrl                    String?
+  isActive                 Boolean   @default(true)
+  isDepartmentHead         Boolean   @default(false)
+  notes                    String?   @db.Text
+
+  // Relations
+  courses                  Course[]
+  grades                   Grade[]
+
+  // Audit
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+  isDeleted                Boolean   @default(false)
+  deletedAt                DateTime?
+
+  @@index([employeeId])
+  @@index([establishmentId])
+  @@map("teachers")
+}
+
+model Establishment {
+  id                       String    @id @default(cuid())
+  code                     String    @unique
+  name                     String
+  shortName                String?
+  type                     String?
+  category                 String?
+  description              String?   @db.Text
+  email                    String?
+  phone                    String?
+  website                  String?
+  address                  String?
+  city                     String?
+  region                   String?
+  country                  String    @default("Togo")
+  postalCode               String?
+  latitude                 Float?
+  longitude                Float?
+  logoUrl                  String?
+  foundedYear              Int?
+  studentCapacity          Int?
+  currentStudentCount      Int       @default(0)
+  teacherCount             Int       @default(0)
+  isActive                 Boolean   @default(true)
+  notes                    String?   @db.Text
+
+  // Relations
+  students                 Student[]
+  teachers                 Teacher[]
+  courses                  Course[]
+
+  // Audit
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+  isDeleted                Boolean   @default(false)
+  deletedAt                DateTime?
+
+  @@index([code])
+  @@index([region])
+  @@map("establishments")
+}
+
+model Course {
+  id                       String    @id @default(cuid())
+  teacherId                String?
+  teacher                  Teacher?  @relation(fields: [teacherId], references: [id])
+  establishmentId          String?
+  establishment            Establishment? @relation(fields: [establishmentId], references: [id])
+  courseCode               String    @unique
+  name                     String
+  description              String?   @db.Text
+  credits                  Int
+  hoursPerWeek             Int?
+  totalHours               Int?
+  academicYear             String?
+  semester                 Semester?
+  level                    String?
+  department               String?
+  category                 String?
+  prerequisiteCourses      String?   @db.Text
+  syllabusUrl              String?
+  maxStudents              Int?
+  currentEnrollmentCount   Int       @default(0)
+  classroom                String?
+  dayOfWeek                String?
+  startTime                String?
+  endTime                  String?
+  isActive                 Boolean   @default(true)
+  isOnline                 Boolean   @default(false)
+  meetingUrl               String?
+  notes                    String?   @db.Text
+
+  // Relations
+  enrollments              Enrollment[]
+  grades                   Grade[]
+
+  // Audit
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+  isDeleted                Boolean   @default(false)
+  deletedAt                DateTime?
+
+  @@index([courseCode])
+  @@index([teacherId])
+  @@map("courses")
+}
+
+model Enrollment {
+  id                       String    @id @default(cuid())
+  studentId                String
+  student                  Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  courseId                 String
+  course                   Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  enrollmentDate           DateTime  @default(now())
+  status                   EnrollmentStatus @default(ACTIVE)
+  grade                    Float?
+  letterGrade              String?
+  gradePoints              Float?
+  isPassed                 Boolean?
+  completionDate           DateTime?
+  withdrawalDate           DateTime?
+  withdrawalReason         String?   @db.Text
+  attendancePercentage     Float?
+  attendanceCount          Int       @default(0)
+  absenceCount             Int       @default(0)
+  notes                    String?   @db.Text
+
+  // Audit
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+  isDeleted                Boolean   @default(false)
+  deletedAt                DateTime?
+
+  @@unique([studentId, courseId])
+  @@index([studentId])
+  @@index([courseId])
+  @@map("enrollments")
+}
+
+model Grade {
+  id                       String    @id @default(cuid())
+  studentId                String
+  student                  Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  courseId                 String
+  course                   Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  teacherId                String?
+  gradedBy                 Teacher?  @relation(fields: [teacherId], references: [id])
+  gradeType                GradeType
+  score                    Float
+  maxScore                 Float     @default(20.0)
+  weight                   Float     @default(1.0)
+  weightedScore            Float?
+  percentage               Float?
+  semester                 Semester?
+  examDate                 DateTime?
+  submissionDate           DateTime?
+  gradedDate               DateTime?
+  title                    String?
+  description              String?   @db.Text
+  feedback                 String?   @db.Text
+  isPublished              Boolean   @default(false)
+  publishedDate            DateTime?
+  isLateSubmission         Boolean   @default(false)
+  latePenalty              Float?
+  bonusPoints              Float     @default(0)
+  notes                    String?   @db.Text
+
+  // Audit
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+  isDeleted                Boolean   @default(false)
+  deletedAt                DateTime?
+
+  @@index([studentId])
+  @@index([courseId])
+  @@map("grades")
+}
+
+model Notification {
+  id                       String    @id @default(cuid())
+  userId                   String
+  user                     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title                    String
+  message                  String    @db.Text
+  type                     String
+  priority                 String    @default("NORMAL")
+  isRead                   Boolean   @default(false)
+  readAt                   DateTime?
+  actionUrl                String?
+  actionLabel              String?
+  icon                     String?
+  category                 String?
+  expiresAt                DateTime?
+
+  // Audit
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+  isDeleted                Boolean   @default(false)
+  deletedAt                DateTime?
+
+  @@index([userId])
+  @@index([isRead])
+  @@map("notifications")
+}
+
+model Document {
+  id                       String    @id @default(cuid())
+  fileName                 String
+  filePath                 String
+  fileUrl                  String?
+  fileSize                 BigInt
+  mimeType                 String
+  documentType             String
+  description              String?   @db.Text
+  uploadedById             String?
+  uploadedBy               User?     @relation(fields: [uploadedById], references: [id])
+  isPublic                 Boolean   @default(false)
+  isVerified               Boolean   @default(false)
+  downloadCount            Int       @default(0)
+
+  // Audit
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+  isDeleted                Boolean   @default(false)
+  deletedAt                DateTime?
+
+  @@index([uploadedById])
+  @@map("documents")
+}
+
+// ==================== SÉCURITÉ & SESSIONS ====================
+
+model TokenBlacklist {
+  id                       String    @id @default(cuid())
+  token                    String    @unique
+  expiresAt                DateTime
+  revokedAt                DateTime  @default(now())
+
+  @@index([expiresAt])
+  @@map("token_blacklist")
+}
+
+model UserSession {
+  id                       String    @id @default(cuid())
+  userId                   String
+  user                     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token                    String    @unique
+  ipAddress                String?
+  userAgent                String?
+  expiresAt                DateTime
+  createdAt                DateTime  @default(now())
+  revokedAt                DateTime?
+  isActive                 Boolean   @default(true)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("user_sessions")
+}
